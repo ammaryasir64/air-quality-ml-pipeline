@@ -19,3 +19,22 @@ def origin_features(df: pd.DataFrame) -> pd.DataFrame:
         f["city"] = city
         out.append(f[g["us_aqi_calc"].notna()].rename_axis("origin").reset_index())
     return pd.concat(out, ignore_index=True)
+
+def add_horizon(base: pd.DataFrame, h: int) -> pd.DataFrame:
+    x = base.copy()
+    x["horizon"] = h
+    x["target_time"] = x["origin"] + pd.Timedelta(hours=h)
+    hour = (x["target_time"].dt.hour + 5) % 24  # Pakistan time, known in advance
+    x["hour_sin"], x["hour_cos"] = np.sin(2*np.pi*hour/24), np.cos(2*np.pi*hour/24)
+    x["weekday"] = x["target_time"].dt.dayofweek
+    return x
+
+def supervised(df: pd.DataFrame) -> pd.DataFrame:
+    base = origin_features(df)
+    x = pd.concat([add_horizon(base, h) for h in HORIZONS], ignore_index=True)
+    truth = df[["city", "time", "us_aqi_calc"]].rename(columns={"time": "target_time", "us_aqi_calc": "target"})
+    return (x.merge(truth, on=["city", "target_time"], how="inner")
+             .dropna(subset=["target"]).sort_values(["origin", "city", "horizon"]).reset_index(drop=True))
+
+def feature_columns(x: pd.DataFrame) -> list[str]:
+    return [c for c in x.columns if c not in ("origin", "target_time", "target")]
