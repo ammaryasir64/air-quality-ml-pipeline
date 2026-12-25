@@ -18,6 +18,6 @@ def forecast(df, city, model=None, columns=None):
     x["prediction"] = np.clip(model.predict(x[columns]), 0, 500).round()
     return x[["city", "origin", "target_time", "horizon", "prediction"]]
 
-if _name_ == "_main_":
+if __name__ == "__main__":
     city = sys.argv[1] if len(sys.argv) > 1 else "Lahore"
     print(forecast(fetch(), city).to_string(index=False))
