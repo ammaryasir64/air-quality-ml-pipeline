@@ -9,3 +9,5 @@ plotly>=5
 pytest>=8
 
 python-dotenv>=1
+
+matplotlib>=3.8
