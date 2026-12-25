@@ -1,0 +1,194 @@
+{
+  "trained_at": "2026-12-24T07:59:29+00:00",
+  "selected": "Linear Regression",
+  "columns": [
+    "us_aqi_calc",
+    "pm2_5",
+    "pm10",
+    "carbon_monoxide",
+    "sulphur_dioxide",
+    "nitrogen_dioxide",
+    "ozone",
+    "us_aqi_calc_lag1",
+    "us_aqi_calc_lag3",
+    "us_aqi_calc_lag6",
+    "us_aqi_calc_lag12",
+    "us_aqi_calc_lag23",
+    "us_aqi_calc_mean6",
+    "us_aqi_calc_mean24",
+    "pm2_5_lag1",
+    "pm2_5_lag3",
+    "pm2_5_lag6",
+    "pm2_5_lag12",
+    "pm2_5_lag23",
+    "pm2_5_mean6",
+    "pm2_5_mean24",
+    "pm10_lag1",
+    "pm10_lag3",
+    "pm10_lag6",
+    "pm10_lag12",
+    "pm10_lag23",
+    "pm10_mean6",
+    "pm10_mean24",
+    "city",
+    "horizon",
+    "hour_sin",
+    "hour_cos",
+    "weekday"
+  ],
+  "best_params": {
+    "model__max_depth": 8,
+    "model__min_samples_leaf": 20
+  },
+  "total_fits": 17,
+  "cv_mae": {
+    "No change": 24.46739569374651,
+    "Linear Regression": 24.380744016579744,
+    "Random Forest": 36.897693288996884
+  },
+  "test": {
+    "No change": {
+      "MAE": 30.761569052783802,
+      "RMSE": 45.522906381545916,
+      "R2": 0.6549171630399958
+    },
+    "Linear Regression": {
+      "MAE": 27.20596659935771,
+      "RMSE": 39.99934337285691,
+      "R2": 0.7335785910195978
+    },
+    "Random Forest": {
+      "MAE": 29.61379732921967,
+      "RMSE": 43.50522794043147,
+      "R2": 0.6848289681596682
+    }
+  },
+  "train_mae_selected": 20.30793615486587,
+  "by_horizon": [
+    {
+      "horizon": 1,
+      "model": 13.691624773176251,
+      "no_change": 5.684400826446281
+    },
+    {
+      "horizon": 2,
+      "model": 14.884664901719345,
+      "no_change": 11.00155601659751
+    },
+    {
+      "horizon": 3,
+      "model": 16.534452763992338,
+      "no_change": 15.930208333333333
+    },
+    {
+      "horizon": 4,
+      "model": 18.587586697037125,
+      "no_change": 20.35826359832636
+    },
+    {
+      "horizon": 5,
+      "model": 20.53261101823657,
+      "no_change": 24.131827731092436
+    },
+    {
+      "horizon": 6,
+      "model": 22.224955092612394,
+      "no_change": 27.345464135021096
+    },
+    {
+      "horizon": 7,
+      "model": 23.745673591983575,
+      "no_change": 30.103813559322035
+    },
+    {
+      "horizon": 8,
+      "model": 25.03666650213852,
+      "no_change": 32.329255319148935
+    },
+    {
+      "horizon": 9,
+      "model": 26.05590480417161,
+      "no_change": 34.04807692307692
+    },
+    {
+      "horizon": 10,
+      "model": 26.99653559131488,
+      "no_change": 35.33905579399141
+    },
+    {
+      "horizon": 11,
+      "model": 27.752657152164428,
+      "no_change": 36.24676724137931
+    },
+    {
+      "horizon": 12,
+      "model": 28.441405081839076,
+      "no_change": 36.849567099567096
+    },
+    {
+      "horizon": 13,
+      "model": 29.29802837581841,
+      "no_change": 37.35434782608696
+    },
+    {
+      "horizon": 14,
+      "model": 30.06748600580018,
+      "no_change": 37.66375545851528
+    },
+    {
+      "horizon": 15,
+      "model": 30.65213351287856,
+      "no_change": 37.723684210526315
+    },
+    {
+      "horizon": 16,
+      "model": 31.40839049732114,
+      "no_change": 37.72687224669603
+    },
+    {
+      "horizon": 17,
+      "model": 32.02282641117885,
+      "no_change": 37.470685840707965
+    },
+    {
+      "horizon": 18,
+      "model": 32.55874670814386,
+      "no_change": 36.95388888888889
+    },
+    {
+      "horizon": 19,
+      "model": 33.25661878403762,
+      "no_change": 36.27232142857143
+    },
+    {
+      "horizon": 20,
+      "model": 33.90473374709127,
+      "no_change": 35.494955156950674
+    },
+    {
+      "horizon": 21,
+      "model": 34.40948968022219,
+      "no_change": 34.682432432432435
+    },
+    {
+      "horizon": 22,
+      "model": 34.86115891257847,
+      "no_change": 34.126131221719454
+    },
+    {
+      "horizon": 23,
+      "model": 35.24487612417199,
+      "no_change": 33.92727272727273
+    },
+    {
+      "horizon": 24,
+      "model": 35.35159127410027,
+      "no_change": 34.23744292237443
+    }
+  ],
+  "rows": {
+    "train": 187392,
+    "test": 44256
+  },
+  "sklearn": "1.9.1"
+}
