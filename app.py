@@ -50,3 +50,158 @@ button[kind="primary"]:active {transform:scale(.95)}
 .st-key-hours [role="slider"] {width:24px;height:24px;background:#fff;border:5px solid #22d3ee;box-shadow:0 0 14px #22d3ee;transition:transform .2s}
 .st-key-hours [role="slider"]:hover {transform:scale(1.25)}
 </style>""", unsafe_allow_html=True)
+
+def loader(slot, text):
+    slot.markdown(f"<div class='loader'><div class='ring'></div><div class='wind'>🌬️</div><b>{text}</b></div>",
+                  unsafe_allow_html=True)
+
+def card(col, icon, label, value, note, color="#38bdf8"):
+    col.markdown(f"<div class='card' style='--c:{color}'><small>{icon} {label}</small><b>{value}</b><small>{note}</small></div>",
+                 unsafe_allow_html=True)
+
+def style(fig, height=340):
+    fig.update_layout(paper_bgcolor="rgba(0,0,0,0)", plot_bgcolor="rgba(0,0,0,0)", height=height,
+                      margin=dict(l=10, r=10, t=40, b=10), legend=dict(orientation="h"))
+    return fig
+
+def secret(name):
+    try:
+        return st.secrets[name]
+    except Exception:
+        return os.getenv(name)
+
+@st.cache_data(ttl=900, show_spinner=False)
+def load_data():
+    return fetch(secret("SUPABASE_URL"), secret("SUPABASE_KEY"))
+
+@st.cache_resource(show_spinner=False)
+def load_model():
+    return joblib.load(MODEL), json.loads(METRICS.read_text())
+
+@st.dialog("✨ Forecast ready")
+def summary(city, fc):
+    peak = fc.loc[fc.prediction.idxmax()]
+    name, color, advice = band(peak.prediction)
+    card(st, "📍", f"Highest forecast in {city}", f"{peak.prediction:.0f}", f"{name}, {peak.local:%d %b %H:%M}", color)
+    st.info(advice)
+    if st.button("See full forecast", type="primary", width="stretch"):
+        st.rerun()
+
+@st.dialog("🩺 Health advice")
+def health(value):
+    name, color, advice = band(value)
+    card(st, "😷", "Current AQI", f"{value:.0f}", name, color)
+    st.write(advice)
+
+@st.dialog("🧪 Pollutants", width="large")
+def pollutants(d, now):
+    cols = st.columns(3)
+    for i, p in enumerate(POLLUTANTS):
+        card(cols[i % 3], "•", p.replace("_", " ").upper(), "—" if pd.isna(now[p]) else f"{now[p]:.1f}", "µg/m³")
+    st.plotly_chart(style(px.area(d.tail(168), x="local", y="pm2_5", title="PM2.5, last 7 days")))
+    st.plotly_chart(style(px.line(d.tail(168), x="local", y="pm10", title="PM10, last 7 days")))
+
+@st.dialog("🏙️ City comparison", width="large")
+def cities(df):
+    last = df.dropna(subset=["us_aqi_calc"]).groupby("city").tail(1).sort_values("us_aqi_calc")
+    last = last.assign(updated=last.time + PKT)
+    st.plotly_chart(style(px.bar(last, x="us_aqi_calc", y="city", orientation="h", color="us_aqi_calc",
+                                 color_continuous_scale="Turbo", hover_data=["updated"]), 420))
+
+st.markdown("<div class='hero'><h1>🌬️ AIRPULSE</h1>Predict tomorrow's air quality, hour by hour</div>",
+            unsafe_allow_html=True)
+
+slot = st.empty()
+loader(slot, "Reading the air...")
+try:
+    df = load_data()
+    ready = MODEL.exists() and METRICS.exists()
+    if ready:
+        load_model()
+except Exception as e:
+    slot.empty()
+    st.error(f"Data is unavailable: {e}")
+    st.stop()
+slot.empty()
+
+left, right = st.columns([3, 1], vertical_alignment="bottom")
+city = left.selectbox("📍 Select your city", [c for c in ORDER if c in set(df.city)])
+clicked = right.button("⚡ Forecast 24 hours", type="primary", width="stretch",
+                       help="Click to predict the next 24 hours of AQI")
+d = df[df.city == city].assign(local=lambda x: x.time + PKT)
+valid = d.dropna(subset=["us_aqi_calc"])
+if valid.empty:
+    st.warning("No AQI readings for this city.")
+    st.stop()
+now = valid.iloc[-1]
+age = (utc_now() - now.time).total_seconds() / 3600
+name, color, advice = band(now.us_aqi_calc)
+
+popup = None
+if clicked:
+    st.session_state.pop("result", None)
+    if not ready:
+        st.error("No trained model. Run: python -m airpulse.train")
+    elif age > 24:
+        st.error("The latest reading is over 24 hours old. Run your fetch script, then try again.")
+    else:
+        busy = st.empty()
+        loader(busy, f"Forecasting {city}...")
+        model, metrics = load_model()
+        fc = forecast(df, city, model, metrics["columns"])
+        fc["local"] = fc.target_time + PKT
+        time.sleep(1)  # lets the animation be seen
+        busy.empty()
+        st.session_state["result"] = (city, fc)
+        st.toast(f"Forecast ready for {city}", icon="🎉")
+        popup = lambda: summary(city, fc)
+
+saved = st.session_state.get("result")
+fc = saved[1] if saved and saved[0] == city else None
+st.caption(f"Latest reading: {now.local:%d %b, %H:%M} Pakistan time ({age:.0f} hours ago)")
+if age > 6:
+    st.warning("This data is out of date.")
+
+a, b, c = st.columns(3)
+card(a, "🌫️", "Current AQI", f"{now.us_aqi_calc:.0f}", name, color)
+if a.button("Health advice", width="stretch"):
+    popup = lambda: health(now.us_aqi_calc)
+if fc is None:
+    card(b, "🔮", "Predicted AQI", "—", "Press the forecast button")
+    card(c, "🏔️", "24-hour peak", "—", "Press the forecast button")
+else:
+    hour = st.container(key="hours").select_slider("⏱️ Hours ahead", list(range(1, 25)), 1,
+                                                   format_func=lambda h: f"+{h} h")
+    point, peak = fc.iloc[hour - 1], fc.loc[fc.prediction.idxmax()]
+    card(b, "🔮", f"Predicted AQI, +{hour} h", f"{point.prediction:.0f}",
+         f"{band(point.prediction)[0]}, {point.local:%H:%M}", band(point.prediction)[1])
+    card(c, "🏔️", "24-hour peak", f"{peak.prediction:.0f}", f"at {peak.local:%d %b %H:%M}", band(peak.prediction)[1])
+
+    chart, gauge = st.columns([2, 1])
+    past = valid.tail(48)
+    fig = go.Figure()
+    fig.add_scatter(x=past.local, y=past.us_aqi_calc, name="Actual", line=dict(color="#e2e8f0", width=3))
+    fig.add_scatter(x=fc.local, y=fc.prediction, name="Predicted", mode="lines+markers",
+                    line=dict(color="#22d3ee", dash="dash"))
+    chart.plotly_chart(style(fig.update_layout(title="Actual and predicted AQI")))
+    g = go.Figure(go.Indicator(mode="gauge+number", value=float(point.prediction), title={"text": "Forecast gauge"},
+        gauge={"axis": {"range": [0, 500]}, "bar": {"color": "white"},
+               "steps": [{"range": [lo, x[0]], "color": x[2]} for lo, x in zip([0] + [x[0] for x in BANDS], BANDS)]}))
+    gauge.plotly_chart(style(g))
+    with st.expander("📋 Hourly prediction table"):
+        st.dataframe(pd.DataFrame({"Ahead": "+" + fc.horizon.astype(str) + " h",
+                                   "Time": fc.local.dt.strftime("%d %b %H:%M"),
+                                   "Predicted AQI": fc.prediction.astype(int)}), hide_index=True)
+    ahead = fc[(fc.target_time > utc_now()) & (fc.prediction > 150)]
+    if len(ahead):
+        st.error(f"⚠️ Unhealthy air expected from {ahead.local.iloc[0]:%d %b, %H:%M}.")
+
+st.subheader("Explore")
+p_col, c_col = st.columns(2)
+if p_col.button("🧪 Pollutants", width="stretch"):
+    popup = lambda: pollutants(d, now)
+if c_col.button("🏙️ Cities", width="stretch"):
+    popup = lambda: cities(df)
+if popup:
+    popup()
+st.caption("OpenWeather data. Forecasts are estimates, not ground-station measurements.")
