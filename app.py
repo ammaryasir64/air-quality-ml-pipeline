@@ -8,7 +8,7 @@ from airpulse.data import fetch, POLLUTANTS
 from airpulse.predict import forecast
 from airpulse.train import MODEL, METRICS
 
-PKT = pd.Timedelta(hours=5)
+PKT = pd.Timedelta(0)  # time pehle se Pakistan time hai
 ORDER = ["Lahore", "Islamabad", "Rawalpindi", "Karachi", "Quetta", "Multan", "Faisalabad", "Peshawar"]
 BANDS = [(50, "Good", "#22c55e", "Great day to be outside."),
          (100, "Moderate", "#eab308", "Sensitive people should watch for symptoms."),
@@ -17,7 +17,7 @@ BANDS = [(50, "Good", "#22c55e", "Great day to be outside."),
          (300, "Very unhealthy", "#a855f7", "Stay indoors where possible and keep windows closed."),
          (500, "Hazardous", "#f43f5e", "Avoid going outside.")]
 def band(v): return next(b[1:] for b in BANDS if v <= b[0])
-def utc_now(): return pd.Timestamp.now(tz="UTC").tz_localize(None)
+def utc_now(): return pd.Timestamp.now(tz="Asia/Karachi").tz_localize(None)
 
 st.set_page_config(page_title="AIRPULSE", page_icon="🌬️", layout="wide")
 st.markdown("""<style>

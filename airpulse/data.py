@@ -53,8 +53,31 @@ def clean(rows: list[dict]) -> pd.DataFrame:
     if bad:
         print(f"Skipped {bad} invalid rows")
     df = pd.DataFrame(good)
-    df["time"] = pd.to_datetime(df["time"])  # stored without zone, treated as UTC
-    df["fetched_at"] = pd.to_datetime(df["fetched_at"], utc=True).dt.tz_localize(None)
+    df["time"] = pd.to_datetime(df["time"])  # stored without zone, it is Pakistan time
+    df["fetched_at"] = pd.to_datetime(df["fetched_at"], utc=True).dt.tz_convert("Asia/Karachi").dt.tz_localize(None)
+    df["us_aqi_calc"] = us_aqi(df)
     df = df[df["time"] <= df["fetched_at"]]  # later hours were forecasts when saved
     return (df.sort_values(["city", "time", "fetched_at"])
               .drop_duplicates(["city", "time"], keep="last").reset_index(drop=True))
+
+
+# Wahi formula jo pehle project ke transform.py mein hai (har ghante ka PM2.5 / PM10)
+PM25_BP = [(0, 9, 0, 50), (9.1, 35.4, 51, 100), (35.5, 55.4, 101, 150),
+           (55.5, 125.4, 151, 200), (125.5, 225.4, 201, 300), (225.5, 325.4, 301, 500)]
+PM10_BP = [(0, 54, 0, 50), (55, 154, 51, 100), (155, 254, 101, 150),
+           (255, 354, 151, 200), (355, 424, 201, 300), (425, 604, 301, 500)]
+
+
+def sub_index(conc, breakpoints):
+    if pd.isna(conc):
+        return float("nan")
+    for c_low, c_high, i_low, i_high in breakpoints:
+        if conc <= c_high:
+            conc = max(conc, c_low)
+            return round((i_high - i_low) / (c_high - c_low) * (conc - c_low) + i_low)
+    return 500
+
+
+def us_aqi(df):
+    return pd.concat([df["pm2_5"].apply(sub_index, breakpoints=PM25_BP),
+                      df["pm10"].apply(sub_index, breakpoints=PM10_BP)], axis=1).max(axis=1)

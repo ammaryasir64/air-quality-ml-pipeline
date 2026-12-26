@@ -24,7 +24,7 @@ def add_horizon(base: pd.DataFrame, h: int) -> pd.DataFrame:
     x = base.copy()
     x["horizon"] = h
     x["target_time"] = x["origin"] + pd.Timedelta(hours=h)
-    hour = (x["target_time"].dt.hour + 5) % 24  # Pakistan time, known in advance
+    hour = x["target_time"].dt.hour  # Pakistan time, known in advance
     x["hour_sin"], x["hour_cos"] = np.sin(2*np.pi*hour/24), np.cos(2*np.pi*hour/24)
     x["weekday"] = x["target_time"].dt.dayofweek
     return x
